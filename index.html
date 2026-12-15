@@ -272,6 +272,7 @@
         const TOTAL_LEVELS = 30;
         const LEVEL_1_TIME = 60;  // секунд на 1 уровне
         const LEVEL_30_TIME = 3;  // секунд на 30 уровне
+        const RESULT_DELAY = 700; // 0.7 сек показ результата
 
         const menuScreen = document.getElementById('menuScreen');
         const gameScreen = document.getElementById('gameScreen');
@@ -314,7 +315,6 @@
         }
 
         function formatTime(seconds) {
-            // Округляем до 1 знака, убираем .0
             const rounded = Math.round(seconds * 10) / 10;
             return Number.isInteger(rounded) ? `${rounded}s` : `${rounded.toFixed(1)}s`;
         }
@@ -488,36 +488,42 @@
 
             const isLastLevel = currentLevel >= TOTAL_LEVELS;
 
-            levelStats.innerHTML = `
-                <p style="font-size: 1.3rem; margin-bottom: 12px;">Уровень <strong>${currentLevel}</strong> пройден!</p>
-                <p>⏱️ Время: <strong>${timeSpent} сек</strong> из ${formatTime(totalTime)}</p>
-                <p>📝 Символов: ${gameText.length}</p>
-                <p>❌ Ошибок: ${errors}</p>
-                <p>🎯 Точность: ${accuracy}%</p>
-            `;
-
             if (isLastLevel) {
-                nextLevelHint.textContent = '🏆 ФИНИШ! Игра начинается заново...';
+                levelStats.innerHTML = `
+                    <p style="font-size: 1.3rem; margin-bottom: 12px;">🏆 Уровень <strong>${currentLevel}</strong> пройден!</p>
+                    <p>⏱️ Время: <strong>${timeSpent} сек</strong> из ${formatTime(totalTime)}</p>
+                    <p>📝 Символов: ${gameText.length}</p>
+                    <p>❌ Ошибок: ${errors}</p>
+                    <p>🎯 Точность: ${accuracy}%</p>
+                    <p style="margin-top: 12px; color: #a78bfa; font-weight: 600;">Вы прошли все 30 уровней!</p>
+                `;
+                nextLevelHint.textContent = '🏠 Возврат в меню...';
             } else {
+                levelStats.innerHTML = `
+                    <p style="font-size: 1.3rem; margin-bottom: 12px;">Уровень <strong>${currentLevel}</strong> пройден!</p>
+                    <p>⏱️ Время: <strong>${timeSpent} сек</strong> из ${formatTime(totalTime)}</p>
+                    <p>📝 Символов: ${gameText.length}</p>
+                    <p>❌ Ошибок: ${errors}</p>
+                    <p>🎯 Точность: ${accuracy}%</p>
+                `;
                 nextLevelHint.textContent = `⏭️ Следующий уровень (${currentLevel + 1}) через мгновение...`;
             }
 
             showScreen(levelCompleteScreen);
 
             autoAdvanceTimeout = setTimeout(() => {
-                advanceToNextLevel();
-            }, 700);
+                if (isLastLevel) {
+                    // После 30 уровня — возврат в начальное меню
+                    returnToMenuAfterFinish();
+                } else {
+                    advanceToNextLevel();
+                }
+            }, RESULT_DELAY);
         }
 
         function advanceToNextLevel() {
             clearAutoAdvance();
-
-            if (currentLevel >= TOTAL_LEVELS) {
-                currentLevel = 1;
-            } else {
-                currentLevel++;
-            }
-
+            currentLevel++;
             errors = 0;
             currentInput = '';
             isGameActive = true;
@@ -534,6 +540,22 @@
             setTimeout(() => typingInput.focus(), 50);
             startTimer();
             levelStartTime = Date.now();
+        }
+
+        function returnToMenuAfterFinish() {
+            clearAutoAdvance();
+            stopTimer();
+
+            // Сброс состояния игры
+            isGameActive = false;
+            currentLevel = 1;
+            errors = 0;
+            currentInput = '';
+            typingInput.value = '';
+            typingInput.disabled = false;
+
+            // Текст в поле меню не трогаем — он остаётся тем, что вводил игрок
+            showScreen(menuScreen);
         }
 
         function gameOver() {
